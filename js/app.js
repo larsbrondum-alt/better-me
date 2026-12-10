@@ -9,7 +9,7 @@ const DAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 's�
 const DAYS_SHORT = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
 const MONTHS = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];
 const TYPE_LABEL = { run: 'Løb', strength: 'Styrke', other: 'Andet' };
-const TASK_LABEL = { wheat: 'Hvedefri', pushups: '100 armbøjninger + 100 squats', workout: 'Morgenworkout' };
+const TASK_LABEL = { wheat: 'Hvede- og sukkerfri', pushups: '100 armbøjninger + 100 squats', workout: 'Morgenworkout' };
 
 // ---------- Hjælpere ----------
 
@@ -83,7 +83,17 @@ const actions = {
     const type = el.dataset.type;
     if (L.workoutDone(d.workout)) d.workout.type = type;
     else d.workout = { type, status: 'full' };
-    if (type !== 'run') { delete d.workout.km; delete d.workout.long; }
+    if (type !== 'run') delete d.workout.km;
+    delete d.workout.long;
+    haptic(); commit(iso);
+  },
+  wlongrun() {
+    const iso = activeDate(); if (!guardEdit(iso)) return;
+    const d = dayObj(iso);
+    const w = d.workout;
+    if (L.workoutDone(w) && w.type === 'run' && w.long) delete w.long;
+    else if (L.workoutDone(w)) { w.type = 'run'; w.long = true; }
+    else d.workout = { type: 'run', status: 'full', long: true };
     haptic(); commit(iso);
   },
   wstatus(el) {
@@ -294,7 +304,7 @@ function goalsBlock(mon, isCurrent) {
         ${row('A', 'Morgenworkout mandag', g.A, g.aComeback ? 'Klaret som comeback tirsdag (minimum)' : g.aStatus === 'min' ? 'Minimum' : '')}
         ${row('B', 'Tre morgenworkouts', g.B, `${Math.min(g.workouts, 3)}/3 denne uge${g.workouts > 3 ? ` (+${g.workouts - 3})` : ''}`, g.workouts / 3)}
         ${row('C', 'Løbetur mandag–fredag', g.C, g.C ? '' : isCurrent ? 'Mindst én' : '')}
-        ${row('D', 'Lang tur lørdag–søndag', g.D, '')}
+        ${row('D', 'Lang tur lørdag–søndag', g.D, g.D ? '' : 'Tryk "Lang tur" på workout-kortet lørdag eller søndag')}
       </ul>
     </section>`;
 }
@@ -308,7 +318,7 @@ function streakTiles(t) {
     <div class="tile ${risk ? 'risk' : ''}"><b>${n}</b><span>${unit}</span><small>${label}</small>${risk ? '<em>Hold den i live i dag</em>' : ''}</div>`;
   return `
     <section class="tiles">
-      ${tile(w.count, w.count === 1 ? 'dag' : 'dage', 'Hvedefri', w.atRisk)}
+      ${tile(w.count, w.count === 1 ? 'dag' : 'dage', 'Hvede- og sukkerfri', w.atRisk)}
       ${tile(p.count, p.count === 1 ? 'dag' : 'dage', 'Armb. + squats', p.atRisk)}
       ${tile(ws, ws === 1 ? 'uge' : 'uger', 'Ugestreak')}
       ${tile(cb, '', 'Comebacks', false).replace('class="tile', 'class="tile proud')}
@@ -340,7 +350,7 @@ function viewToday() {
     if (L.isComebackDay(data, t, t)) {
       banners.push(L.isDayComplete(data, t)
         ? '<div class="banner proud">💪 Comeback gennemført. +1 comeback.</div>'
-        : '<div class="banner comeback"><b>Comeback-dag – i dag tæller dobbelt.</b><span>Gennemfør hvedefri og armbøjninger + squats, og du får et comeback-point.</span></div>');
+        : '<div class="banner comeback"><b>Comeback-dag – i dag tæller dobbelt.</b><span>Gennemfør hvede- og sukkerfri og armbøjninger + squats, og du får et comeback-point.</span></div>');
     }
     if (L.isWorkoutComebackDay(data, t, t)) {
       banners.push(L.workoutDone(day.workout)
@@ -372,12 +382,14 @@ function viewToday() {
   const w = day.workout;
   const wDone = L.workoutDone(w);
   const wMissed = w?.status === 'missed';
+  const weekend = wd >= 5;
+  const longOn = wDone && w.type === 'run' && !!w.long;
 
   return `
     <header class="top">
       <div>
         <h1>${cap(DAYS[wd])} ${fmtDate(iso)}</h1>
-        <p class="muted">Uge ${L.isoWeek(iso)}${daysToRace > 0 ? ` · ${fmtNum(daysToRace)} dage til 100 km` : ''}</p>
+        <p class="muted">Uge ${L.isoWeek(iso)}</p>
       </div>
       <div class="seg mini" role="group" aria-label="Vælg dag">
         <button data-action="day" data-day="today" aria-pressed="${ui.day === 'today'}">I dag</button>
@@ -385,12 +397,18 @@ function viewToday() {
       </div>
     </header>
 
+    ${daysToRace > 0 ? (() => { const g = L.weekGoals(data, L.weekStart(iso)); return `
+    <section class="race" aria-label="Nedtælling">
+      <div class="race-count"><b>${fmtNum(daysToRace)}</b><span>dage til<br>100 km</span></div>
+      <div class="race-week"><span>Ugemål</span><b>${g.met}<small>/4</small></b></div>
+    </section>`; })() : ''}
+
     ${banners.join('')}
 
     <section class="card task ${wheatOn ? 'is-done' : ''}">
       <button class="check ${wheatOn ? 'on' : ''} ${wheatMissed ? 'off' : ''}" data-action="wheat" aria-pressed="${wheatOn}">
         <span class="box" aria-hidden="true">${wheatOn ? '✓' : wheatMissed ? '✕' : ''}</span>
-        <span class="check-text"><b>Hvedefri</b><small>${wheatOn ? 'Gjort' : wheatMissed ? 'Ikke gjort – tryk hvis du klarede det alligevel' : 'Tryk når dagen er hvedefri'}</small></span>
+        <span class="check-text"><b>Hvede- og sukkerfri</b><small>${wheatOn ? 'Gjort' : wheatMissed ? 'Ikke gjort – tryk hvis du klarede det alligevel' : 'Tryk når dagen er uden hvede og sukker'}</small></span>
       </button>
       <button class="link" data-action="planb" data-task="wheat">Kan ikke i dag</button>
     </section>
@@ -417,13 +435,18 @@ function viewToday() {
     </section>
 
     <section class="card task ${wDone ? 'is-done' : ''}">
-      <h2 class="task-title">Morgenworkout</h2>
+      <h2 class="task-title">${weekend ? 'Weekend: lang tur eller workout' : 'Morgenworkout'}</h2>
+      ${weekend ? `
+        <button class="check long ${longOn ? 'on' : ''} ${longOn && w.status === 'min' ? 'amber' : ''}" data-action="wlongrun" aria-pressed="${longOn}">
+          <span class="box" aria-hidden="true">${longOn ? (w.status === 'min' ? '½' : '✓') : ''}</span>
+          <span class="check-text"><b>Lang tur</b><small>${longOn ? 'Mål D er i hus' : 'Ugens lange løb – opfylder mål D'}</small></span>
+        </button>` : ''}
       <div class="seg3">
-        ${L.WORKOUT_TYPES.map((tp) => `
-          <button class="check ${wDone && w.type === tp ? 'on' : ''} ${wDone && w.type === tp && w.status === 'min' ? 'amber' : ''}" data-action="wtype" data-type="${tp}" aria-pressed="${wDone && w.type === tp}">
-            <span class="box" aria-hidden="true">${wDone && w.type === tp ? (w.status === 'min' ? '½' : '✓') : ''}</span>
+        ${L.WORKOUT_TYPES.map((tp) => { const on = wDone && w.type === tp && !(tp === 'run' && longOn); return `
+          <button class="check ${on ? 'on' : ''} ${on && w.status === 'min' ? 'amber' : ''}" data-action="wtype" data-type="${tp}" aria-pressed="${on}">
+            <span class="box" aria-hidden="true">${on ? (w.status === 'min' ? '½' : '✓') : ''}</span>
             <span class="check-text"><b>${TYPE_LABEL[tp]}</b></span>
-          </button>`).join('')}
+          </button>`; }).join('')}
       </div>
       ${wMissed ? '<p class="muted small">Markeret som ikke gjort. Tryk en type, hvis du alligevel nåede det.</p>' : ''}
       ${wDone ? `
@@ -435,7 +458,6 @@ function viewToday() {
           ${w.type === 'run' ? `
             <div class="w-run">
               <label class="km">Distance <input type="text" inputmode="decimal" placeholder="km" value="${w.km ? String(w.km).replace('.', ',') : ''}" data-change="km" aria-label="Distance i km"> km</label>
-              <button class="toggle ${w.long ? 'on' : ''}" data-action="wlong" aria-pressed="${!!w.long}">Lang tur</button>
             </div>` : ''}
           <button class="link" data-action="wclear">Fjern registrering</button>
         </div>` : ''}
@@ -487,7 +509,7 @@ function viewWeek() {
     </header>
     <section class="card flush">
       <table class="week">
-        <thead><tr><th></th><th>Hvedefri</th><th>Armb.+sq.</th><th>Workout</th></tr></thead>
+        <thead><tr><th></th><th>Hvede/<wbr>sukker</th><th>Armb.+sq.</th><th>Workout</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </section>
@@ -543,13 +565,13 @@ function viewHistory() {
     </section>
 
     <section class="tiles">
-      ${stat(fmtNum(tot.wheatDays), 'dage hvedefri')}
+      ${stat(fmtNum(tot.wheatDays), 'dage hvede- og sukkerfri')}
       ${stat(fmtNum(tot.km, 1), 'km løbet')}
       ${stat(fmtNum(tot.pushups), 'armbøjninger')}
       ${stat(fmtNum(tot.squats), 'squats')}
       ${stat(fmtNum(tot.workouts), 'morgenworkouts')}
       ${stat(fmtNum(L.weekStreak(data, t).count), 'ugestreak nu')}
-      ${stat(fmtNum(L.bestDailyStreak(data, 'wheat', t)), 'bedste hvedefri-streak')}
+      ${stat(fmtNum(L.bestDailyStreak(data, 'wheat', t)), 'bedste hvede/sukker-streak')}
       ${stat(fmtNum(L.bestDailyStreak(data, 'pushups', t)), 'bedste armb.-streak')}
     </section>
 

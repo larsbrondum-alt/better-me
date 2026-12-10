@@ -1,6 +1,6 @@
 // Service worker: app-shell caches, så appen virker offline.
 // Hæv VERSION ved hver udgivelse, så brugerne får de nye filer.
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const CACHE = `habit100km-${VERSION}`;
 const ASSETS = [
   './',
@@ -15,6 +15,9 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/maskable-512.png',
   './icons/apple-touch-icon.png',
+  './fonts/barlow-condensed-latin-600-normal.woff2',
+  './fonts/barlow-condensed-latin-700-normal.woff2',
+  './fonts/barlow-condensed-latin-800-italic.woff2',
 ];
 
 self.addEventListener('install', (event) => {

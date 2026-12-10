@@ -4,7 +4,8 @@ En lille mobil-app til at holde fast i trænings- og kostplanen frem mod 100 km-
 Ren HTML/CSS/JavaScript: ingen backend, intet build-step og ingen afhængigheder. Data ligger i `localStorage` på telefonen.
 
 - **I dag**: store afkrydsningsfelter (ét tryk), streaks, ugemål A–D med fremdrift, comeback-banner, sengetidspåmindelse om aftenen, "Del ugen" om søndagen, mandagsvejning.
-- **Uge**: de 7 dage som grid (hvedefri / armbøjninger+squats / workout) + ugemål. Bladr tilbage med ‹ ›.
+- **Lang tur (mål D)**: Lørdag og søndag viser workout-kortet en stor "Lang tur"-knap øverst. Ét tryk logger et langt løb og opfylder mål D. Resten af ugen står mål D under Ugemål med en påmindelse.
+- **Uge**: de 7 dage som grid (hvede- og sukkerfri / armbøjninger+squats / workout) + ugemål. Bladr tilbage med ‹ ›.
 - **Historik**: comebacks, kalender-heatmap (26 uger, tryk for at åbne ugen), totaler, bedste streaks og vægt med tendenslinje.
 - **Indstillinger**: plan B-listen (hvis/så), sengetid, løbsdato, tema, eksport/import af backup (JSON).
 
@@ -69,12 +70,12 @@ Træk mappen ind på https://app.netlify.com/drop, eller forbind repository'et. 
 
 | Regel | Implementering |
 |---|---|
-| Daglig streak | Tæller dage med *fuld* eller *minimum* (hvedefri: *gjort*). Én misset dag bryder ikke streaken, men tæller ikke med. To missede dage i træk bryder. En dag uden registrering tæller som misset. I dag er aldrig misset, før den er slut. |
+| Daglig streak | Tæller dage med *fuld* eller *minimum* (hvede- og sukkerfri: *gjort*). Én misset dag bryder ikke streaken, men tæller ikke med. To missede dage i træk bryder. En dag uden registrering tæller som misset. I dag er aldrig misset, før den er slut. |
 | Streak i fare | Hvis i går var misset og i dag endnu ikke er gjort, markeres streaken med "Hold den i live i dag". |
 | Ugemål | **A** workout mandag · **B** ≥ 3 workouts man–søn · **C** ≥ 1 løb man–fre · **D** ≥ 1 løb markeret "lang tur" lør–søn. Både *fuld* og *minimum* tæller. Et løb tæller både mod B og C/D. |
 | Mandags-comeback | Er mandagens workout ikke gennemført, opfylder en gennemført workout tirsdag mål A (med status minimum) og giver et comeback-point. |
 | Ugestreak | Uger i træk med A–D opfyldt. Én misset uge tolereres, to i træk bryder. Indeværende uge er ikke misset, før den er slut. |
-| Comeback-dag | Dagen efter en dag, hvor mindst én daglig opgave (hvedefri, armbøjninger+squats) ikke blev gennemført. Gennemføres begge daglige opgaver på comeback-dagen, gives et comeback-point. |
+| Comeback-dag | Dagen efter en dag, hvor mindst én daglig opgave (hvede- og sukkerfri, armbøjninger+squats) ikke blev gennemført. Gennemføres begge daglige opgaver på comeback-dagen, gives et comeback-point. |
 | Efterregistrering | Kun i dag og i går (vælg "I går" øverst på I dag). |
 | Armbøjninger+squats | Tælleren sætter automatisk status: 30+30 giver minimum, 100+100 giver fuld. Den højeste af tæller og manuel status gælder. |
 | Tidszone | Alle datoer beregnes i Europe/Copenhagen, også hvis telefonen står på en anden tidszone. Uge = mandag–søndag (ISO-ugenumre). |
@@ -85,7 +86,8 @@ Træk mappen ind på https://app.netlify.com/drop, eller forbind repository'et. 
 
 ```
 index.html             App-skal + Plan B-dialog + fejringsanimation
-css/app.css            Mørkt tema som standard (lyst kan vælges)
+css/app.css            Sporty mørkt tema som standard (lyst kan vælges)
+fonts/                 Barlow Condensed (SIL Open Font License, se fonts/OFL.txt)
 js/logic.js            Ren logik: datoer, streaks, ugemål, comebacks, totaler, import-validering
 js/store.js            localStorage + eksport/import
 js/app.js              UI, routing (#/idag, #/uge, #/historik, #/indstillinger)

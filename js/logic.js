@@ -207,7 +207,7 @@ export function totals(data, today) {
   return { wheatDays, pushups, squats, km: Math.round(km * 10) / 10, workouts, runs, comebacks: comebackCount(data, today).total };
 }
 
-/** 0–3: antal opgaver gennemført en dag (hvedefri, armb./squats, workout). */
+/** 0–3: antal opgaver gennemført en dag (hvede/sukker, armb./squats, workout). */
 export function dayScore(data, iso) {
   const day = data.days[iso];
   if (!day) return 0;
@@ -257,7 +257,7 @@ export function shareText(data, today) {
   return [
     `Uge ${isoWeek(mon)} – på vej mod 100 km`,
     `Ugemål ${g.met}/4: ${mark(g.A)} A ${mark(g.B)} B ${mark(g.C)} C ${mark(g.D)} D (${g.workouts} workouts)`,
-    `Hvedefri-streak: ${wheat} dage`,
+    `Hvede- og sukkerfri-streak: ${wheat} dage`,
     `Armbøjninger+squats-streak: ${push} dage`,
     `Ugestreak: ${ws} ${ws === 1 ? 'uge' : 'uger'}`,
     `Comebacks: ${cb}`,
